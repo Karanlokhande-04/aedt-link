@@ -1,6 +1,11 @@
 .venv/
 __pycache__/
 *.pyc
+.pytest_cache/
 quickstart_log.txt
 _demo_run.py
 practice_output.png
+wheels/
+*.aedt
+*.aedtresults/
+*.lock

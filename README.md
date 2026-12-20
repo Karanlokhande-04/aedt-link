@@ -1,35 +1,60 @@
 # PyAEDT Quickstart
 
-One-click connection from Python to **ANSYS Electronics Desktop (AEDT / HFSS)** using [PyAEDT](https://aedt.docs.pyansys.com/).
-No file paths to edit - it finds your ANSYS install automatically.
+Sets up Python and [PyAEDT](https://aedt.docs.pyansys.com/) on Windows and opens a small HFSS patch-antenna project to confirm ANSYS Electronics Desktop (AEDT) is reachable. It detects your installed AEDT version automatically.
 
-## Step 0 - do this BEFORE the session
-| Need | How |
+## Before you start
+
+| Requirement | Details |
 |---|---|
-| **ANSYS Electronics Desktop Student** (free, ~17 GB, 1-2 h download) | https://www.ansys.com/academic/students/ansys-electronics-desktop-student |
-| Open AEDT once | Start it from the Start menu, accept the license, close it |
-| Python 3.10+ | Not needed to pre-install - `RUN_ME.bat` installs it automatically if missing |
+| **ANSYS Electronics Desktop** | Free Student edition (~17 GB, 1-2 h download): [Ansys Student download](https://www.ansys.com/academic/students/ansys-electronics-desktop-student) |
+| **First-time AEDT launch** | Open AEDT once from the Start menu, accept the license prompt, then close it |
+| **Python 3.10+** | Optional - `RUN_ME.bat` installs Python 3.12 via `winget` if missing |
 
-## Run
-1. Click **Code -> Download ZIP**, then **right-click the ZIP -> Extract All**.
-2. (Optional) Double-click **`CHECK_FIRST.bat`** - shows what is ready / missing.
-3. Double-click **`RUN_ME.bat`**.
-4. If Windows SmartScreen warns: **More info -> Run anyway**.
-5. AEDT opens and a small patch-antenna model appears.
+## Usage
 
-## Troubleshooting
-| Symptom | Fix |
+1. Click **Code -> Download ZIP**, then right-click the ZIP and choose **Extract All**.
+2. Optionally double-click `CHECK_FIRST.bat` to verify Python, disk space, network, and AEDT detection.
+3. Double-click `RUN_ME.bat`.
+4. If Windows SmartScreen appears, choose **More info -> Run anyway**.
+5. AEDT opens with a simple substrate + copper patch model and stays open.
+
+### Options
+
+Pass flags to `RUN_ME.bat` or `python quickstart.py`:
+
+| Flag | Purpose |
 |---|---|
-| "ANSYS not installed" | Install the free Student edition (link above), run again. PyAEDT is already set up. |
-| "Python not found" | Allow the automatic install, then close the window and run `RUN_ME.bat` again |
-| "Running from inside a ZIP" | Extract the ZIP first |
-| "No internet / pypi blocked" | Use a mobile hotspot |
-| Wrong version picked | `RUN_ME.bat --version 2025.1` |
-| Student edition not detected | `RUN_ME.bat --student` |
-| Connection hangs / fails | Close all AEDT windows (and `ansysedt.exe` in Task Manager), run again |
-| Anything weird | `RUN_ME.bat --reset`, then send **`quickstart_log.txt`** to the instructor |
+| `--check` | Run pre-flight checks only (no venv or install) |
+| `--version 2025.1` | Target a specific installed AEDT version |
+| `--student` | Force `student_version=True` when launching via PyAEDT |
+| `--headless` | Run AEDT without opening its GUI |
+| `--reset` | Delete `.venv` and rebuild from scratch |
 
-## Your own scripts
-```
+## Running your own scripts
+
+```bat
 .venv\Scripts\python your_script.py
 ```
+
+## Troubleshooting
+
+| Symptom | Fix |
+|---|---|
+| `ANSYS Electronics Desktop NOT installed` | Install the Student edition from the link above and run `RUN_ME.bat` again (PyAEDT is already set up) |
+| `Python is not installed` | Let the automatic install finish, close the window, and run `RUN_ME.bat` again |
+| `Running from inside a ZIP / temp folder` | Extract the ZIP first, then run from the extracted folder |
+| `No internet / pypi.org blocked` | Switch to a mobile hotspot (campus proxies sometimes block PyPI) |
+| Wrong AEDT version selected | Run `RUN_ME.bat --version 2025.1` (match your installed version) |
+| `Student Version is not installed` | Some Student installs register under `ANSYSEM_ROOT*` rather than `ANSYSEMSV_ROOT*`; omit `--student` and retry |
+| Launch hangs or fails to connect | Close all AEDT windows (and kill `ansysedt.exe` in Task Manager), then retry |
+| Anything else | Run `RUN_ME.bat --reset` and share `quickstart_log.txt` |
+
+## Development
+
+Unit tests (no ANSYS install required):
+
+```bat
+python -m pytest
+```
+
+To test the no-Python first-run experience in Windows Sandbox, see [sandbox/README.md](sandbox/README.md).

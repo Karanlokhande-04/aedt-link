@@ -67,8 +67,9 @@ def detect_aedt():
     for key, val in os.environ.items():
         m = re.fullmatch(r"(ANSYSEM|ANSYSEMSV)_ROOT(\d{2})(\d)", key)
         if m and os.path.isdir(val):
-            is_student = m.group(1) == "ANSYSEMSV" or "student" in val.lower()
-            found[(f"20{m.group(2)}.{m.group(3)}", is_student)] = val
+            # PyAEDT keys installed versions by env var prefix (ANSYSEMSV_ROOT* -> SV),
+            # so passing student_version=True for ANSYSEM_ROOT* fails its version check.
+            found[(f"20{m.group(2)}.{m.group(3)}", m.group(1) == "ANSYSEMSV")] = val
     patterns = []
     for drive in ("C:", "D:", "E:"):
         patterns += [

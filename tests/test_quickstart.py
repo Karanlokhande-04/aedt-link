@@ -62,7 +62,7 @@ def test_detect_aedt_env_vars_and_ordering(monkeypatch, tmp_path):
     ]
 
 
-def test_detect_aedt_student_detected_from_path(monkeypatch, tmp_path):
+def test_detect_aedt_env_prefix_controls_student_flag(monkeypatch, tmp_path):
     _clear_aedt_env(monkeypatch)
     monkeypatch.setattr(quickstart.glob, "glob", lambda _pat: [])
 
@@ -71,7 +71,7 @@ def test_detect_aedt_student_detected_from_path(monkeypatch, tmp_path):
     monkeypatch.setenv("ANSYSEM_ROOT261", str(sv_dir))
 
     installs = quickstart.detect_aedt()
-    assert installs == [("2026.1", True, str(sv_dir))]
+    assert installs == [("2026.1", False, str(sv_dir))]
 
 
 def test_detect_aedt_folder_scan_fallback(monkeypatch):

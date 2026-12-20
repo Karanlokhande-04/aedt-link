@@ -1,8 +1,5 @@
 .venv/
-_demo_run.py
 __pycache__/
-.pytest_cache/
+*.pyc
 quickstart_log.txt
-*.aedt
-*.aedtresults/
-*.lock
+_demo_run.py

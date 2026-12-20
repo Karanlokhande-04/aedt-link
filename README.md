@@ -1,4 +1,11 @@
-# PyAEDT Quickstart
+<p align="center">
+  <img src="assets/banner.svg" alt="AEDT Link" width="100%" />
+</p>
+<p align="center">
+  <img src="assets/hero_patch.gif" alt="Rotating 3D HFSS patch antenna" width="560" />
+</p>
+
+# AEDT Link
 
 Sets up Python and [PyAEDT](https://aedt.docs.pyansys.com/) on Windows and opens a small HFSS patch-antenna project to confirm ANSYS Electronics Desktop (AEDT) is reachable. It detects your installed AEDT version automatically.
 
@@ -35,6 +42,12 @@ Pass flags to `RUN_ME.bat` or `python quickstart.py`:
 ```bat
 .venv\Scripts\python your_script.py
 ```
+
+## Visuals & console FX
+
+- **README banner** (`assets/banner.svg`): pure SVG/SMIL animation with no scripts so GitHub renders it directly. Edit the `<text>` line marked `<!-- Edit the title text below to rename the banner -->` to change the name.
+- **3D antenna preview** (`assets/hero_patch.gif`): 60-frame turntable render matching the `40 × 40 mm` FR4 substrate and `28 × 18 mm` copper patch created by `quickstart.py`.
+- **Console animation** (`fx.py`): radio waves, colour-gradient typed title, `[ OK ]` spinners, and the final `((( PyAEDT is ready )))` line. Runs automatically when you double-click `RUN_ME.bat` and turns itself off when output is redirected, in `CI`, or when `NO_COLOR` is set. Run `python fx.py` to preview it.
 
 ## Troubleshooting
 

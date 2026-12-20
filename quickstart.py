@@ -1,5 +1,5 @@
 """
-PyAEDT Quickstart v2 - one-click connection between Python and ANSYS Electronics Desktop (AEDT).
+AEDT Link - one-click connection between Python and ANSYS Electronics Desktop (AEDT).
 
   1. Pre-flight checks (Python, disk, internet, folder problems, AEDT install)
   2. Creates a private virtual environment (.venv) and installs PyAEDT
@@ -19,6 +19,11 @@ import sys
 import urllib.request
 import venv
 import webbrowser
+
+try:
+    import fx
+except Exception:
+    fx = None
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VENV_DIR = os.path.join(HERE, ".venv")
@@ -296,7 +301,11 @@ def ensure_env(reset=False):
         shutil.rmtree(VENV_DIR, ignore_errors=True)
     if not venv_healthy():
         banner("Creating private Python environment (.venv)")
-        venv.create(VENV_DIR, with_pip=True)
+        if fx is not None:
+            with fx.Spinner("Creating private Python environment (.venv)"):
+                venv.create(VENV_DIR, with_pip=True)
+        else:
+            venv.create(VENV_DIR, with_pip=True)
     if pyaedt_installed():
         print("PyAEDT already installed - skipping download.")
         return True
@@ -394,7 +403,12 @@ def main():
     ap.add_argument("--reset", action="store_true", help="delete .venv and start clean")
     args = ap.parse_args()
 
-    installs = detect_aedt()
+    if fx is not None:
+        fx.banner("AEDT Link", "Python + PyAEDT setup for ANSYS Electronics Desktop")
+        with fx.Spinner("Detecting ANSYS Electronics Desktop"):
+            installs = detect_aedt()
+    else:
+        installs = detect_aedt()
     rows = preflight(installs)
     print_table(rows)
 
@@ -428,6 +442,8 @@ def main():
     if aedt_missing:
         banner("Almost done")
         print("PyAEDT is ready. After ANSYS finishes installing, double-click RUN_ME.bat again.")
+        if fx is not None:
+            fx.ready("PyAEDT is ready")
         sys.exit(2)
 
     if args.version:
@@ -447,6 +463,8 @@ def main():
         diagnose(out)
         sys.exit(1)
     print("\nSUCCESS - PyAEDT is connected to AEDT.")
+    if fx is not None:
+        fx.ready("PyAEDT is ready")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,126 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 240" width="960" height="240" role="img" aria-label="AEDT Link banner">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0b1120"/>
+      <stop offset="55%" stop-color="#0f1b33"/>
+      <stop offset="100%" stop-color="#0a1628"/>
+    </linearGradient>
+
+    <linearGradient id="titleGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="60%" stop-color="#7dd3fc"/>
+      <stop offset="100%" stop-color="#38bdf8"/>
+    </linearGradient>
+
+    <linearGradient id="copper" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f6b26b"/>
+      <stop offset="50%" stop-color="#e07a34"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+
+    <linearGradient id="fr4" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1e4d3b"/>
+      <stop offset="100%" stop-color="#113328"/>
+    </linearGradient>
+
+    <linearGradient id="sheenGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="45%" stop-color="#bae6fd" stop-opacity="0.0"/>
+      <stop offset="50%" stop-color="#e0f2fe" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#bae6fd" stop-opacity="0.0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+
+    <pattern id="grid" width="28" height="28" patternUnits="userSpaceOnUse">
+      <path d="M 28 0 L 0 0 0 28" fill="none" stroke="#38bdf8" stroke-opacity="0.06" stroke-width="1"/>
+    </pattern>
+
+    <clipPath id="cardClip">
+      <rect x="0" y="0" width="960" height="240" rx="16" ry="16"/>
+    </clipPath>
+
+    <filter id="glow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="3.5" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <g clip-path="url(#cardClip)">
+    <!-- Background -->
+    <rect width="960" height="240" fill="url(#bg)"/>
+    <rect width="960" height="240" fill="url(#grid)"/>
+    <ellipse cx="760" cy="128" rx="220" ry="130" fill="#0ea5e9" fill-opacity="0.10"/>
+
+    <!-- Radio waves rippling out from the patch antenna -->
+    <g transform="translate(762, 128)" fill="none" stroke-linecap="round">
+      <ellipse rx="24" ry="11" stroke="#38bdf8" stroke-width="2.2" opacity="0">
+        <animate attributeName="rx" values="24;150" dur="3.6s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="11;72" dur="3.6s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.85;0.35;0" keyTimes="0;0.55;1" dur="3.6s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse rx="24" ry="11" stroke="#7dd3fc" stroke-width="2.0" opacity="0">
+        <animate attributeName="rx" values="24;150" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="11;72" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.85;0.35;0" keyTimes="0;0.55;1" dur="3.6s" begin="1.2s" repeatCount="indefinite"/>
+      </ellipse>
+      <ellipse rx="24" ry="11" stroke="#f59e0b" stroke-width="1.8" opacity="0">
+        <animate attributeName="rx" values="24;150" dur="3.6s" begin="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="ry" values="11;72" dur="3.6s" begin="2.4s" repeatCount="indefinite"/>
+        <animate attributeName="opacity" values="0.75;0.30;0" keyTimes="0;0.55;1" dur="3.6s" begin="2.4s" repeatCount="indefinite"/>
+      </ellipse>
+    </g>
+
+    <!-- Stylized isometric microstrip patch antenna -->
+    <g transform="translate(762, 134)">
+      <!-- Shadow -->
+      <polygon points="0,56 96,12 0,-32 -96,12" fill="#000000" fill-opacity="0.35"/>
+      <!-- FR4 substrate thickness (left & right faces) -->
+      <polygon points="-92,0 0,44 0,56 -92,12" fill="#0f2f23" stroke="#225c46" stroke-width="0.8"/>
+      <polygon points="0,44 92,0 92,12 0,56" fill="#174433" stroke="#225c46" stroke-width="0.8"/>
+      <!-- FR4 substrate top -->
+      <polygon points="0,-44 92,0 0,44 -92,0" fill="url(#fr4)" stroke="#34d399" stroke-opacity="0.35" stroke-width="1"/>
+      <!-- Microstrip feed trace -->
+      <polygon points="-4,20 -46,40 -40,43 2,23" fill="url(#copper)"/>
+      <!-- Radiating copper patch -->
+      <polygon points="0,-24 54,2 0,28 -54,2" fill="url(#copper)" stroke="#fde68a" stroke-opacity="0.55" stroke-width="1" filter="url(#glow)"/>
+      <!-- Feed point dot -->
+      <circle cx="-22" cy="13" r="3" fill="#fef3c7">
+        <animate attributeName="opacity" values="1;0.45;1" dur="1.8s" repeatCount="indefinite"/>
+      </circle>
+    </g>
+
+    <!-- Left-hand text block -->
+    <text x="58" y="64" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13" letter-spacing="2.2" fill="#38bdf8" fill-opacity="0.9">ANSYS AEDT · HFSS · PYAEDT</text>
+
+    <!-- Edit the title text below to rename the banner -->
+    <text x="56" y="128" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="58" font-weight="800" letter-spacing="-1.2" fill="url(#titleGrad)">AEDT Link</text>
+
+    <!-- Blinking cursor -->
+    <rect x="336" y="84" width="11" height="48" rx="2" fill="#38bdf8">
+      <animate attributeName="opacity" values="1;1;0;0;1" keyTimes="0;0.48;0.5;0.96;1" dur="1.15s" repeatCount="indefinite"/>
+    </rect>
+
+    <text x="58" y="166" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="18" fill="#cbd5e1">One-click Python + PyAEDT setup for ANSYS Electronics Desktop</text>
+
+    <!-- Subtle metadata chips -->
+    <g transform="translate(58, 186)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" fill="#94a3b8">
+      <rect x="0" y="0" width="80" height="24" rx="12" fill="#1e293b" stroke="#334155"/>
+      <text x="40" y="16" text-anchor="middle" fill="#e2e8f0">Windows</text>
+      <rect x="90" y="0" width="98" height="24" rx="12" fill="#1e293b" stroke="#334155"/>
+      <text x="139" y="16" text-anchor="middle" fill="#e2e8f0">Python 3.10+</text>
+      <rect x="198" y="0" width="92" height="24" rx="12" fill="#1e293b" stroke="#334155"/>
+      <text x="244" y="16" text-anchor="middle" fill="#e2e8f0">Auto-detect</text>
+    </g>
+
+    <!-- Sweeping light sheen -->
+    <rect x="-420" y="-120" width="420" height="480" fill="url(#sheenGrad)" transform="rotate(18 480 120)">
+      <animateTransform attributeName="transform" type="translate" values="-520 0; 1480 0; 1480 0" keyTimes="0;0.55;1" dur="6.5s" repeatCount="indefinite"/>
+    </rect>
+
+    <!-- Border -->
+    <rect x="0.75" y="0.75" width="958.5" height="238.5" rx="15.25" ry="15.25" fill="none" stroke="#38bdf8" stroke-opacity="0.22" stroke-width="1.5"/>
+  </g>
+</svg>

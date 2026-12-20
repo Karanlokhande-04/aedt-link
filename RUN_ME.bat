@@ -1,5 +1,5 @@
 @echo off
-title PyAEDT Quickstart
+title AEDT Link
 cd /d "%~dp0"
 set PY=
 py -3 --version >nul 2>nul && set PY=py -3

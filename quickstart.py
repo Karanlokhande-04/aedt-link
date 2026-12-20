@@ -351,12 +351,11 @@ except Exception as e:
     print("Could not start a new AEDT session (%s)\nTrying to attach to an already-open AEDT ..." % e)
     hfss = launch(False)
 
-print("CONNECTED to AEDT", hfss.aedt_version_id)
+print("CONNECTED to AEDT", getattr(hfss, "aedt_env_variable", None) or hfss.aedt_version_id)
 
 hfss.modeler.model_units = "mm"
 sub = hfss.modeler.create_box([-20, -20, 0], [40, 40, 1.6], name="Substrate", material="FR4_epoxy")
 patch = hfss.modeler.create_rectangle("XY", [-14, -9, 1.6], [28, 18], name="Patch")
-patch.material_name = "copper"
 hfss.assign_perfecte_to_sheets(patch, "Patch_PEC")
 print("Model created: substrate + patch")
 
@@ -386,7 +385,12 @@ DIAGNOSIS = [
 
 
 def diagnose(text):
-    hits = [adv for pat, adv in DIAGNOSIS if re.search(pat, text, re.I)]
+    # Drop benign startup lines so 'gRPC port' / 'ANSYSEM_ROOT*' don't trigger false hits.
+    filtered = "\n".join(
+        line for line in text.splitlines()
+        if not line.startswith(("PyAEDT INFO:", "CONNECTED to AEDT"))
+    )
+    hits = [adv for pat, adv in DIAGNOSIS if re.search(pat, filtered, re.I)]
     banner("What probably went wrong")
     for h in hits or ["Unknown error. Send quickstart_log.txt (in this folder) to your instructor."]:
         print(" *", h)

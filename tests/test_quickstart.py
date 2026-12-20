@@ -192,6 +192,19 @@ def test_diagnose_importerror_does_not_false_match_port(capsys):
     assert "AEDT is busy or hung" not in out
 
 
+def test_diagnose_ignores_benign_startup_lines(capsys):
+    log = (
+        "PyAEDT INFO: Starting new AEDT gRPC session on port 59865.\n"
+        "CONNECTED to AEDT ANSYSEM_ROOT261\n"
+        "completely unrelated kaboom 42\n"
+    )
+    quickstart.diagnose(log)
+    out = capsys.readouterr().out
+    assert "AEDT version mismatch" not in out
+    assert "AEDT is busy or hung" not in out
+    assert "send quickstart_log.txt" in out.lower()
+
+
 def test_diagnose_unknown_fallback(capsys):
     quickstart.diagnose("completely unrelated kaboom 42")
     out = capsys.readouterr().out
@@ -203,6 +216,7 @@ def test_diagnose_unknown_fallback(capsys):
 def test_demo_compiles():
     code = compile(quickstart.DEMO, "_demo_run.py", "exec")
     assert code is not None
+    assert "patch.material_name" not in quickstart.DEMO
 
 
 def test_demo_release_desktop_matches_installed_signature():

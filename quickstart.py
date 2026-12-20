@@ -352,7 +352,10 @@ print("Model created: substrate + patch")
 
 hfss.save_project()
 print("Project saved:", hfss.project_file)
-hfss.release_desktop(close_projects=False, close_on_exit=False)   # keep AEDT open for the demo
+try:
+    hfss.release_desktop(close_projects=False, close_desktop=False)   # PyAEDT >= 1.12: keep AEDT open
+except TypeError:
+    hfss.release_desktop(close_projects=False, close_on_exit=False)   # older PyAEDT
 print("DONE - look at the AEDT window!")
 '''
 

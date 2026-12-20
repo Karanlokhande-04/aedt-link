@@ -205,6 +205,21 @@ def test_demo_compiles():
     assert code is not None
 
 
+def test_demo_release_desktop_matches_installed_signature():
+    try:
+        from ansys.aedt.core import Hfss
+        import inspect
+    except ImportError:
+        pytest.skip("PyAEDT not installed")
+    params = set(inspect.signature(Hfss.release_desktop).parameters)
+    if "close_desktop" in params:
+        assert "close_desktop" in quickstart.DEMO
+    elif "close_on_exit" in params:
+        assert "close_on_exit" in quickstart.DEMO
+    else:
+        pytest.fail(f"release_desktop signature has neither close_desktop nor close_on_exit: {params}")
+
+
 # ------------------------------------------------------------ venv_healthy / ensure_env
 def test_venv_healthy_detects_empty_and_corrupted(monkeypatch, tmp_path):
     venv_dir = tmp_path / ".venv"

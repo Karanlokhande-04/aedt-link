@@ -1,0 +1,177 @@
+name: Test PyAEDT Quickstart
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  matrix:
+    name: ${{ matrix.os }} / Python ${{ matrix.python }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+        python: ["3.10", "3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+
+      - name: Install pytest
+        run: python -m pip install --upgrade pip pytest
+
+      - name: Run unit tests
+        run: python -m pytest -v
+
+      - name: Run pre-flight check (--check)
+        run: python quickstart.py --check
+
+      - name: Full run with no AEDT (expect exit 2 and working .venv)
+        shell: python
+        env:
+          CI: "true"
+        run: |
+          import os, subprocess, sys
+          res = subprocess.run([sys.executable, "quickstart.py"])
+          print(f"quickstart.py exit code: {res.returncode}")
+          assert res.returncode == 2, f"Expected exit code 2, got {res.returncode}"
+          vpy = os.path.join(".venv", "Scripts", "python.exe") if os.name == "nt" else os.path.join(".venv", "bin", "python")
+          assert os.path.exists(vpy), f"Expected venv python at {vpy}"
+          imp = subprocess.run([vpy, "-c", "import ansys.aedt.core; print('pyaedt import OK')"])
+          assert imp.returncode == 0, "Failed to import ansys.aedt.core from .venv"
+
+      - name: Upload quickstart_log.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-log-${{ matrix.os }}-py${{ matrix.python }}
+          path: quickstart_log.txt
+          if-no-files-found: warn
+
+  windows-fake-aedt:
+    name: windows-latest / Fake AEDT launch diagnosis
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run with fake ANSYSEM_ROOT251 and check diagnosis
+        shell: python
+        env:
+          CI: "true"
+        run: |
+          import os, subprocess, sys, tempfile
+          with tempfile.TemporaryDirectory(prefix="fake_aedt_") as fake_dir:
+              env = dict(os.environ, ANSYSEM_ROOT251=fake_dir, CI="true")
+              res = subprocess.run(
+                  [sys.executable, "quickstart.py", "--headless"],
+                  env=env,
+                  stdout=subprocess.PIPE,
+                  stderr=subprocess.STDOUT,
+                  text=True,
+                  encoding="utf-8",
+                  errors="replace",
+              )
+              out = res.stdout
+              print(out)
+              assert res.returncode == 1, f"Expected exit code 1, got {res.returncode}"
+              assert "Connecting to AEDT 2025.1" in out, "Did not get past AEDT detection"
+              assert "What probably went wrong" in out, "Missing diagnosis banner"
+              assert "Unexpected error. Send quickstart_log.txt" not in out, "quickstart.py crashed unexpectedly"
+              # Ensure quickstart.py itself did not raise an unhandled traceback
+              assert "Traceback (most recent call last):" not in out.split("Connecting to AEDT")[0]
+
+      - name: Upload quickstart_log.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-log-windows-fake-aedt
+          path: quickstart_log.txt
+          if-no-files-found: warn
+
+  broken-venv:
+    name: windows-latest / Rebuild broken .venv
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Pre-create empty .venv and verify rebuild
+        shell: python
+        env:
+          CI: "true"
+        run: |
+          import os, subprocess, sys
+          os.makedirs(".venv", exist_ok=True)
+          res = subprocess.run(
+              [sys.executable, "quickstart.py"],
+              stdout=subprocess.PIPE,
+              stderr=subprocess.STDOUT,
+              text=True,
+              encoding="utf-8",
+              errors="replace",
+          )
+          print(res.stdout)
+          assert res.returncode == 2, f"Expected exit code 2, got {res.returncode}"
+          assert "broken - rebuilding" in res.stdout, "Did not detect broken .venv"
+          vpy = os.path.join(".venv", "Scripts", "python.exe")
+          imp = subprocess.run([vpy, "-c", "import ansys.aedt.core; print('rebuilt venv OK')"])
+          assert imp.returncode == 0, "Rebuilt .venv cannot import ansys.aedt.core"
+
+      - name: Upload quickstart_log.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-log-windows-broken-venv
+          path: quickstart_log.txt
+          if-no-files-found: warn
+
+  windows-run-me-bat:
+    name: windows-latest / RUN_ME.bat
+    runs-on: windows-latest
+    env:
+      CI: "true"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run RUN_ME.bat --check without hanging
+        shell: cmd
+        run: call RUN_ME.bat --check
+
+      - name: Run RUN_ME.bat (no AEDT, expect exit 2)
+        shell: python
+        run: |
+          import os, subprocess
+          res = subprocess.run(["cmd.exe", "/c", "RUN_ME.bat"], env=dict(os.environ, CI="true"))
+          print(f"RUN_ME.bat exit code: {res.returncode}")
+          assert res.returncode == 2, f"Expected exit code 2 from RUN_ME.bat, got {res.returncode}"
+          vpy = os.path.join(".venv", "Scripts", "python.exe")
+          imp = subprocess.run([vpy, "-c", "import ansys.aedt.core; print('RUN_ME.bat venv OK')"])
+          assert imp.returncode == 0, "Failed to import ansys.aedt.core after RUN_ME.bat"
+
+      - name: Upload quickstart_log.txt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: quickstart-log-windows-run-me-bat
+          path: quickstart_log.txt
+          if-no-files-found: warn

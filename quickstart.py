@@ -1,10 +1,8 @@
 """
-AEDT Link - one-click connection between Python and ANSYS Electronics Desktop (AEDT).
+AEDT Link - Python and PyAEDT setup for ANSYS Electronics Desktop (AEDT).
 
-  1. Pre-flight checks (Python, disk, internet, folder problems, AEDT install)
-  2. Creates a private virtual environment (.venv) and installs PyAEDT
-  3. Launches AEDT, builds a tiny HFSS patch-antenna model, leaves AEDT open
-  4. Everything is written to quickstart_log.txt so a student can send it to you for help
+Checks prerequisites, manages a local .venv with PyAEDT, launches AEDT with a
+minimal HFSS patch-antenna project, and writes output to quickstart_log.txt.
 
 Usage:  python quickstart.py [--check] [--version 2025.1] [--student] [--headless] [--reset]
 """
@@ -129,13 +127,11 @@ def preflight(installs):
     add = lambda lvl, name, det="": res.append((lvl, name, det))
     low = HERE.lower()
 
-    # OS
     if os.name == "nt":
         add("OK", "Windows")
     else:
         add("WARN", "Operating system", "AEDT student edition + this tool are meant for Windows")
 
-    # Python
     v = sys.version_info
     ver = f"{v.major}.{v.minor}.{v.micro}"
     if v < (3, 10):
@@ -143,7 +139,6 @@ def preflight(installs):
     else:
         add("OK", f"Python {ver}")
 
-    # Folder problems
     if ".zip" in low or re.search(r"[\\/]temp(?:[\\/]|$)", low):
         add("FAIL", "Running from inside a ZIP / temp folder",
             "right-click the ZIP -> Extract All, then run RUN_ME.bat from the extracted folder")
@@ -158,7 +153,6 @@ def preflight(installs):
     if len(HERE) > 120:
         add("WARN", "Folder path is very long", "move it closer to the drive root")
 
-    # Disk space
     try:
         free = shutil.disk_usage(HERE).free / 1e9
         if free < 1.5:
@@ -168,7 +162,6 @@ def preflight(installs):
     except Exception:
         pass
 
-    # PyAEDT / internet
     if pyaedt_installed():
         add("OK", "PyAEDT already installed")
     else:
@@ -178,7 +171,6 @@ def preflight(installs):
             add("FAIL", "No internet / pypi.org blocked",
                 "connect to Wi-Fi or a mobile hotspot (college proxies sometimes block pip)")
 
-    # AEDT
     if installs:
         v0, s0, p0 = installs[0]
         add("OK", f"ANSYS AEDT {v0}{' (student)' if s0 else ''} found", p0)
@@ -189,6 +181,14 @@ def preflight(installs):
             "free Student edition: " + ANSYS_URL)
         res.extend(_ansys_readiness_checks())
     return res
+
+
+def _emit(level, msg):
+    if fx is not None:
+        fx.status(level, msg)
+    else:
+        tag = {"OK": "[ OK ]", "WARN": "[WARN]", "FAIL": "[FAIL]", "INFO": "[INFO]"}.get(level, "[INFO]")
+        print(f" {tag} {msg}")
 
 
 def print_table(rows):
@@ -300,26 +300,24 @@ def ensure_env(reset=False):
         print("Existing .venv is broken - rebuilding it ...")
         shutil.rmtree(VENV_DIR, ignore_errors=True)
     if not venv_healthy():
-        banner("Creating private Python environment (.venv)")
-        if fx is not None:
-            with fx.Spinner("Creating private Python environment (.venv)"):
-                venv.create(VENV_DIR, with_pip=True)
-        else:
-            venv.create(VENV_DIR, with_pip=True)
+        _emit("INFO", "Creating virtual environment (.venv)")
+        venv.create(VENV_DIR, with_pip=True)
+        _emit("OK", "Virtual environment created (.venv)")
     if pyaedt_installed():
-        print("PyAEDT already installed - skipping download.")
+        _emit("OK", "PyAEDT already installed; skipping download")
         return True
-    banner("Installing PyAEDT (1-3 minutes, needs internet)")
+    _emit("INFO", "Installing PyAEDT into .venv (1-3 minutes, requires internet)")
     net = ["--retries", "5", "--timeout", "60"]
     run([venv_python(), "-m", "pip", "install", "--upgrade", "pip"] + net)  # non-fatal
     code, out = run([venv_python(), "-m", "pip", "install", "pyaedt"] + net)
     if code != 0 or not pyaedt_installed():
-        print("\nPyAEDT install FAILED. Likely causes:\n"
-              "  - Internet dropped / college firewall -> use a mobile hotspot and run again\n"
+        _emit("FAIL", "PyAEDT install failed")
+        print("  - Internet dropped / college firewall -> use a mobile hotspot and run again\n"
               "  - Very new or very old Python -> install Python 3.12 and run again\n"
               "  - Antivirus blocking pip -> pause it briefly\n"
               "  - Then run RUN_ME.bat --reset to start clean")
         return False
+    _emit("OK", "PyAEDT installed")
     return True
 
 
@@ -392,7 +390,7 @@ try:
     hfss.release_desktop(close_projects=False, close_desktop=False)   # PyAEDT >= 1.12: keep AEDT open
 except TypeError:
     hfss.release_desktop(close_projects=False, close_on_exit=False)   # older PyAEDT
-print("DONE - look at the AEDT window!")
+print("DONE - project saved; AEDT left open.")
 '''
 
 # known error text -> plain-English fix
@@ -434,21 +432,25 @@ def main():
     ap.add_argument("--reset", action="store_true", help="delete .venv and start clean")
     args = ap.parse_args()
 
-    if fx is not None:
-        fx.banner("AEDT Link", "Python + PyAEDT setup for ANSYS Electronics Desktop")
-        with fx.Spinner("Detecting ANSYS Electronics Desktop"):
-            installs = detect_aedt()
+    _emit("INFO", "Detecting ANSYS Electronics Desktop")
+    installs = detect_aedt()
+    if installs:
+        v0, s0, _ = installs[0]
+        _emit("OK", f"Detected AEDT {v0}{' (student)' if s0 else ''}")
     else:
-        installs = detect_aedt()
+        _emit("WARN", "No AEDT installation detected")
     rows = preflight(installs)
     print_table(rows)
 
     if any(l == "FAIL" for l, _, _ in rows):
-        print("\nFix the [FAIL] items above, then run again.")
+        _emit("FAIL", "Fix the [FAIL] items above and run again.")
         sys.exit(1)
     if args.check:
-        print("\nCheck finished." + (" Everything ready!" if installs else
-              " Python side is fine - install ANSYS (link above) before class."))
+        if installs:
+            v0, s0, _ = installs[0]
+            _emit("OK", f"Check finished. AEDT {v0}{' (student)' if s0 else ''} detected.")
+        else:
+            _emit("WARN", "Check finished. AEDT not installed; Python checks passed.")
         return
 
     aedt_missing = not installs and not args.version
@@ -471,10 +473,7 @@ def main():
         sys.exit(1)
 
     if aedt_missing:
-        banner("Almost done")
-        print("PyAEDT is ready. After ANSYS finishes installing, double-click RUN_ME.bat again.")
-        if fx is not None:
-            fx.ready("PyAEDT is ready")
+        _emit("OK", "PyAEDT installed in .venv; AEDT not installed. Run RUN_ME.bat after installing AEDT.")
         sys.exit(2)
 
     if args.version:
@@ -486,7 +485,7 @@ def main():
     banner(f"Connecting to AEDT {ver}{' (student)' if student else ''}")
 
     proj_dir = projects_dir()
-    print("Projects folder:", proj_dir)
+    _emit("INFO", f"Projects folder: {proj_dir}")
     demo_path = os.path.join(HERE, "_demo_run.py")
     with open(demo_path, "w", encoding="utf-8") as f:
         f.write(DEMO)
@@ -495,9 +494,11 @@ def main():
     if code != 0:
         diagnose(out)
         sys.exit(1)
-    print("\nSUCCESS - PyAEDT is connected to AEDT.")
-    if fx is not None:
-        fx.ready("PyAEDT is ready")
+    saved = next(
+        (l.split("Project saved:", 1)[1].strip() for l in out.splitlines() if l.startswith("Project saved:")),
+        proj_dir,
+    )
+    _emit("OK", f"AEDT {ver}{' (student)' if student else ''} | Project: {saved}")
 
 
 if __name__ == "__main__":

@@ -72,7 +72,7 @@ def main(argv=None):
     except TypeError:
         hfss = Hfss(new_desktop_session=new_desktop, **kw)
 
-    print("\nReady! The `hfss` variable is connected.")
+    print("\nConnected. Variable `hfss` is ready.")
     print("Try:  hfss.modeler.create_box([0, 0, 0], [10, 10, 1.6], name='Sub', material='FR4_epoxy')")
     print("Save: hfss.save_project()")
     print("To detach and keep AEDT open:")

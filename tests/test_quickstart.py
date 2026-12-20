@@ -252,3 +252,56 @@ def test_ensure_env_rebuilds_corrupted_venv(monkeypatch, tmp_path):
     assert quickstart.ensure_env(reset=False) is True
     assert not sentinel.exists()
     assert quickstart.venv_healthy() is True
+
+
+# ------------------------------------------------------------ "Can this laptop run ANSYS?" checks
+
+
+def _stub_readiness(monkeypatch, *, bits64=True, free_gb=50.0, ram_gb=16.0):
+    monkeypatch.setattr(quickstart, "_is_64bit_windows", lambda: bits64)
+    monkeypatch.setattr(quickstart, "_best_drive_free_gb", lambda: free_gb)
+    monkeypatch.setattr(quickstart, "_total_ram_gb", lambda: ram_gb)
+
+
+def test_preflight_aedt_missing_includes_readiness_checks(monkeypatch):
+    _stub_preflight_deps(monkeypatch)
+    _stub_readiness(monkeypatch)
+    monkeypatch.setattr(quickstart, "HERE", r"C:\pyaedt-quickstart")
+
+    rows = quickstart.preflight([])
+    missing = _find_rows(rows, "not installed")
+    assert missing and missing[0][0] == "MISSING"
+
+    ready = [r for r in rows if r[1].startswith("Can this laptop run ANSYS?")]
+    assert len(ready) == 3, f"Expected 3 readiness rows, got {rows}"
+    assert all(r[0] == "OK" for r in ready), f"Expected all OK, got {ready}"
+
+
+@pytest.mark.parametrize(
+    "bits64,free_gb,ram_gb,expect_warn",
+    [
+        (False, 50.0, 16.0, "64-bit Windows"),
+        (True, 5.0, 16.0, "free disk space"),
+        (True, 50.0, 4.0, "RAM"),
+    ],
+)
+def test_preflight_readiness_warns(monkeypatch, bits64, free_gb, ram_gb, expect_warn):
+    _stub_preflight_deps(monkeypatch)
+    _stub_readiness(monkeypatch, bits64=bits64, free_gb=free_gb, ram_gb=ram_gb)
+    monkeypatch.setattr(quickstart, "HERE", r"C:\pyaedt-quickstart")
+
+    rows = quickstart.preflight([])
+    warns = [r for r in rows if r[0] == "WARN" and r[1].startswith("Can this laptop run ANSYS?")]
+    assert any(expect_warn in r[1] for r in warns), (
+        f"Expected WARN containing {expect_warn!r}, got {rows}"
+    )
+
+
+def test_is_64bit_windows_reads_machine(monkeypatch):
+    monkeypatch.setattr(quickstart.os, "name", "nt")
+    monkeypatch.setattr(quickstart.platform, "machine", lambda: "AMD64")
+    monkeypatch.setattr(quickstart.os.environ, "get", lambda key, default="": default)
+    assert quickstart._is_64bit_windows() is True
+
+    monkeypatch.setattr(quickstart.platform, "machine", lambda: "x86")
+    assert quickstart._is_64bit_windows() is False

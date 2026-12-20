@@ -11,6 +11,7 @@ Usage:  python quickstart.py [--check] [--version 2025.1] [--student] [--headles
 import argparse
 import glob
 import os
+import platform
 import re
 import shutil
 import subprocess
@@ -180,6 +181,7 @@ def preflight(installs):
     else:
         add("MISSING", "ANSYS Electronics Desktop NOT installed",
             "free Student edition: " + ANSYS_URL)
+        res.extend(_ansys_readiness_checks())
     return res
 
 
@@ -188,6 +190,99 @@ def print_table(rows):
     for lvl, name, det in rows:
         tag = {"OK": "[ OK ]", "WARN": "[WARN]", "FAIL": "[FAIL]", "MISSING": "[ !! ]"}[lvl]
         print(f" {tag} {name}" + (f"\n         -> {det}" if det else ""))
+
+
+# ----------------------------------------------------------- ANSYS readiness (shown when AEDT is missing)
+
+
+def _is_64bit_windows():
+    if os.name != "nt":
+        return False
+    machine = platform.machine()
+    if machine.endswith("64"):
+        return True
+    if os.environ.get("PROCESSOR_ARCHITEW6432"):
+        return True
+    return os.environ.get("PROCESSOR_ARCHITECTURE", "").endswith("64")
+
+
+def _best_drive_free_gb():
+    best = 0.0
+    if os.name == "nt":
+        import string
+
+        for d in string.ascii_uppercase:
+            root = d + ":\\"
+            if os.path.exists(root):
+                try:
+                    best = max(best, shutil.disk_usage(root).free / 1e9)
+                except Exception:
+                    pass
+    else:
+        try:
+            best = shutil.disk_usage(HERE).free / 1e9
+        except Exception:
+            pass
+    return best
+
+
+def _total_ram_gb():
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+
+        class MEMORYSTATUSEX(ctypes.Structure):
+            _fields_ = [
+                ("dwLength", ctypes.c_ulong),
+                ("dwMemoryLoad", ctypes.c_ulong),
+                ("ullTotalPhys", ctypes.c_ulonglong),
+                ("ullAvailPhys", ctypes.c_ulonglong),
+                ("ullTotalPageFile", ctypes.c_ulonglong),
+                ("ullAvailPageFile", ctypes.c_ulonglong),
+                ("ullTotalVirtual", ctypes.c_ulonglong),
+                ("ullAvailVirtual", ctypes.c_ulonglong),
+                ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+            ]
+
+        ms = MEMORYSTATUSEX()
+        ms.dwLength = ctypes.sizeof(MEMORYSTATUSEX)
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(ms)):
+            return ms.ullTotalPhys / 1e9
+    except Exception:
+        pass
+    return None
+
+
+def _ansys_readiness_checks():
+    """Rows printed under the ANSYS-missing message: 'Can this laptop run ANSYS?'."""
+    res = []
+    add = lambda lvl, name, det="": res.append((lvl, name, det))
+
+    if _is_64bit_windows():
+        add("OK", "Can this laptop run ANSYS? - 64-bit Windows", platform.machine())
+    else:
+        add("WARN", "Can this laptop run ANSYS? - 64-bit Windows",
+            "ANSYS needs 64-bit Windows")
+
+    best = _best_drive_free_gb()
+    if best >= 20:
+        add("OK", "Can this laptop run ANSYS? - free disk space",
+            f"{best:.1f} GB free on the best drive")
+    else:
+        add("WARN", "Can this laptop run ANSYS? - free disk space",
+            f"Only {best:.1f} GB free on the best drive; ANSYS Student needs about 20 GB")
+
+    ram = _total_ram_gb()
+    if ram is None:
+        add("WARN", "Can this laptop run ANSYS? - RAM", "Could not read total RAM")
+    elif ram >= 8:
+        add("OK", "Can this laptop run ANSYS? - RAM", f"{ram:.1f} GB total RAM")
+    else:
+        add("WARN", "Can this laptop run ANSYS? - RAM",
+            f"Only {ram:.1f} GB total RAM; ANSYS works best with 8 GB or more")
+
+    return res
 
 
 # ----------------------------------------------------------- env + install

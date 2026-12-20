@@ -323,10 +323,36 @@ def ensure_env(reset=False):
     return True
 
 
+def projects_dir():
+    """Return a permanent folder for saved AEDT projects (never Temp)."""
+    candidates = []
+    if os.name == "nt":
+        userprofile = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+        candidates.append(os.path.join(userprofile, "Documents", "PyAEDT_Projects"))
+    else:
+        candidates.append(os.path.join(os.path.expanduser("~"), "Documents", "PyAEDT_Projects"))
+    fallback = os.path.join(HERE, "projects")
+
+    for path in candidates:
+        low = path.lower()
+        if "onedrive" in low or not path.isascii() or re.search(r"[\\/]temp(?:[\\/]|$)", low):
+            continue
+        try:
+            os.makedirs(path, exist_ok=True)
+            return path
+        except Exception:
+            pass
+
+    os.makedirs(fallback, exist_ok=True)
+    return fallback
+
+
 # ------------------------------------------------------------- demo script
 DEMO = r'''
-import os, sys, tempfile, time
+import os, sys, time
 version, student, headless = sys.argv[1], sys.argv[2] == "1", sys.argv[3] == "1"
+proj_dir = sys.argv[4] if len(sys.argv) > 4 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "projects")
+os.makedirs(proj_dir, exist_ok=True)
 
 try:
     from ansys.aedt.core import Hfss          # PyAEDT >= 0.9
@@ -334,9 +360,10 @@ except ImportError:
     from pyaedt import Hfss                   # older PyAEDT
 
 # unique project name every run -> never collides with old files / lock files
-proj = os.path.join(tempfile.gettempdir(), "PyAEDT_Demo_" + time.strftime("%H%M%S") + ".aedt")
+proj = os.path.join(proj_dir, "PyAEDT_Demo_" + time.strftime("%Y%m%d_%H%M%S") + ".aedt")
 kw = dict(project=proj, design="PatchAntenna", solution_type="Modal",
-          version=version, non_graphical=headless, student_version=student)
+          version=version, non_graphical=headless, student_version=student,
+          close_on_exit=False)
 
 def launch(new):
     try:
@@ -458,11 +485,13 @@ def main():
     student = student or args.student
     banner(f"Connecting to AEDT {ver}{' (student)' if student else ''}")
 
+    proj_dir = projects_dir()
+    print("Projects folder:", proj_dir)
     demo_path = os.path.join(HERE, "_demo_run.py")
     with open(demo_path, "w", encoding="utf-8") as f:
         f.write(DEMO)
     code, out = run([venv_python(), demo_path, ver, "1" if student else "0",
-                     "1" if args.headless else "0"])
+                     "1" if args.headless else "0", proj_dir])
     if code != 0:
         diagnose(out)
         sys.exit(1)

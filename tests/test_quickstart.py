@@ -217,6 +217,63 @@ def test_demo_compiles():
     code = compile(quickstart.DEMO, "_demo_run.py", "exec")
     assert code is not None
     assert "patch.material_name" not in quickstart.DEMO
+    assert "gettempdir" not in quickstart.DEMO
+    assert "close_on_exit=False" in quickstart.DEMO
+
+
+# ------------------------------------------------------------ projects_dir & post-connect tools
+def test_projects_dir_default_under_userprofile(monkeypatch, tmp_path):
+    monkeypatch.setattr(quickstart, "HERE", str(tmp_path / "repo"))
+    monkeypatch.setenv("USERPROFILE", r"C:\FakeUsers\student")
+    monkeypatch.setattr(quickstart.os.path, "expanduser", lambda _p: r"C:\FakeUsers\student")
+    created = []
+    monkeypatch.setattr(quickstart.os, "makedirs", lambda path, exist_ok=True: created.append(path))
+
+    p = quickstart.projects_dir()
+    assert p == os.path.join(r"C:\FakeUsers\student", "Documents", "PyAEDT_Projects")
+    assert created == [p]
+
+
+@pytest.mark.parametrize("bad_profile", [r"C:\Users\OneDriveUser", "C:\\Users\\tëst", r"C:\Users\x\Temp\y"])
+def test_projects_dir_falls_back_on_bad_profile(monkeypatch, tmp_path, bad_profile):
+    repo_dir = tmp_path / "repo"
+    monkeypatch.setattr(quickstart, "HERE", str(repo_dir))
+    monkeypatch.setenv("USERPROFILE", bad_profile)
+    monkeypatch.setattr(quickstart.os.path, "expanduser", lambda _p: bad_profile)
+
+    p = quickstart.projects_dir()
+    assert Path(p) == repo_dir / "projects"
+    assert Path(p).is_dir()
+
+
+def test_live_script_exits_2_when_aedt_missing(monkeypatch):
+    import importlib.util
+
+    live_path = ROOT / "scripts" / "00_live.py"
+    spec = importlib.util.spec_from_file_location("live_script", live_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    monkeypatch.setattr(quickstart, "detect_aedt", lambda: [])
+    with pytest.raises(SystemExit) as exc:
+        mod.main([])
+    assert exc.value.code == 2
+
+
+def test_notebook_and_vscode_settings_valid():
+    import json
+
+    nb = json.loads((ROOT / "scripts" / "03_notebook_demo.ipynb").read_text(encoding="utf-8"))
+    assert nb["nbformat"] == 4
+    code_cells = [c for c in nb["cells"] if c["cell_type"] == "code"]
+    assert len(code_cells) >= 1
+    for i, cell in enumerate(code_cells):
+        src = "".join(cell["source"])
+        compile(src, f"cell_{i}.py", "exec")
+        assert "patch.material_name" not in src
+
+    vscode = json.loads((ROOT / ".vscode" / "settings.json").read_text(encoding="utf-8"))
+    assert ".venv/Scripts/python.exe" in vscode["python.defaultInterpreterPath"]
 
 
 def test_demo_release_desktop_matches_installed_signature():

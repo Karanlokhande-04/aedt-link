@@ -6,6 +6,7 @@ quickstart_log.txt
 _demo_run.py
 practice_output.png
 wheels/
+projects/
 *.aedt
 *.aedtresults/
 *.lock

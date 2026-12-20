@@ -37,11 +37,34 @@ Pass flags to `RUN_ME.bat` or `python quickstart.py`:
 | `--headless` | Run AEDT without opening its GUI |
 | `--reset` | Delete `.venv` and rebuild from scratch |
 
-## Running your own scripts
+## After connecting
 
-```bat
-.venv\Scripts\python your_script.py
-```
+You only need `RUN_ME.bat` once to set up `.venv` and confirm AEDT works. After that, put your `.py` files in `scripts/` and use one of these launchers (plain `python` in a new terminal uses system Python and fails with `ModuleNotFoundError: ansys`):
+
+| Way to work | How | Best for |
+|---|---|---|
+| **Run a script** | Drag a `.py` file onto `RUN_SCRIPT.bat` (or run `RUN_SCRIPT.bat scripts\my_script.py` / `.venv\Scripts\python scripts\my_script.py`) | Student assignments: edit, save, run |
+| **Interactive prompt** | Double-click `LIVE_SESSION.bat` (drops into `>>>` with `hfss` connected; pass `--attach` to connect to an open window) | Quick experiments |
+| **JupyterLab** | Double-click `JUPYTER.bat` (installs `jupyterlab` into `.venv` on first run and opens `scripts/`) and run `03_notebook_demo.ipynb` | Live demos |
+| **VS Code** | Open this folder — `.vscode/settings.json` already points the interpreter at `.venv` | Editing + running |
+
+Projects are saved to `%USERPROFILE%\Documents\PyAEDT_Projects` (never Windows `Temp`). If `Documents` is inside OneDrive or has non-ASCII characters, it falls back to `projects\` inside this folder.
+
+### What happens on close or crash
+
+| Situation | What happens | What to do |
+|---|---|---|
+| Script ends normally (`close_desktop=False` / `close_on_exit=False`) | AEDT stays open, Python link ends | Next script: use `new_desktop=False` (or `LIVE_SESSION.bat --attach`) to attach |
+| Terminal closed mid-script | Link ends; AEDT may stay open or close; unsaved work can be lost | Save often; re-run the script |
+| AEDT window closed while connected | Next PyAEDT call raises an error | Restart AEDT and the script |
+| AEDT crashed or was killed | Leftover `ansysedt.exe` and `.lock` files | End `ansysedt.exe` in Task Manager; reopen with `remove_lock=True` |
+| `non_graphical=True` and terminal closed | Hidden AEDT process may keep running | Check Task Manager for `ansysedt.exe` |
+| Same project name opened twice | "Project already open" conflict | Use unique timestamped names (as the demo does) |
+| Two scripts connected to one AEDT | Conflicts | Keep one active connection at a time |
+| Laptop sleeps | Link may drop | Restart AEDT and the script |
+| Terminal closed during `analyze()` | Solve may be interrupted | Leave the terminal open until solving finishes |
+
+*(Closing a Jupyter browser tab leaves the kernel running; closing the terminal running `JUPYTER.bat` stops it. Exact AEDT survival behavior depends on your AEDT version and how PyAEDT launched it.)*
 
 ## Visuals & console FX
 

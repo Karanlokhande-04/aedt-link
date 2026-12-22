@@ -460,7 +460,7 @@ def ready(text="PyAEDT is ready"):
             _write(f"\r  {rule}\033[K")
             time.sleep(0.018)
         _write(f"\r  {_fg(GREEN, dot)}  {_fg(FG_MAIN, BOLD + text + RESET)}\033[K\n")
-        _write(f"     {_fg(FG_DIM, 'Run scripts with RUN_SCRIPT.bat · interactive: LIVE_SESSION.bat')}\n\n")
+        _write(f"     {_fg(FG_DIM, 'Run 2_LAUNCH.bat for demo, scripts, live session, or Jupyter')}\n\n")
     finally:
         _write(SHOW_CURSOR)
 

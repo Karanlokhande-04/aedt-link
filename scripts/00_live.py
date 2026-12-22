@@ -1,6 +1,6 @@
 """Open an interactive Python session with `hfss` already connected to AEDT.
 
-Launched by LIVE_SESSION.bat (`python -i scripts/00_live.py`).
+Launched by 2_LAUNCH.bat (option 3/4, `python -i scripts/00_live.py`).
 Flags:  --version 2025.1   --student   --headless   --attach
 """
 import argparse
@@ -41,7 +41,7 @@ def main(argv=None):
     picked = _pick_install(args, installs)
     if picked is None:
         print("No ANSYS Electronics Desktop installation found.")
-        print("Install AEDT first (or pass --version 2025.1), then run LIVE_SESSION.bat again.")
+        print("Install AEDT first (run 1_SETUP.bat for details), then try again.")
         sys.exit(2)
 
     ver, student = picked
@@ -78,7 +78,7 @@ def main(argv=None):
     print("To detach and keep AEDT open:")
     print("  hfss.release_desktop(close_projects=False, close_desktop=False)")
     print("To reconnect in a new terminal later:")
-    print(f"  LIVE_SESSION.bat --attach --version {ver}{' --student' if student else ''}\n")
+    print(f"  2_LAUNCH.bat (option 4), or: .venv\\Scripts\\python -i scripts\\00_live.py --attach --version {ver}{' --student' if student else ''}\n")
     return hfss
 
 

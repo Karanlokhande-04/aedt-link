@@ -9,6 +9,6 @@
     </MappedFolder>
   </MappedFolders>
   <LogonCommand>
-    <Command>cmd /c robocopy C:\pyaedt-src C:\pyaedt-quickstart /E /XD .venv .git __pycache__ &amp; start "PyAEDT Quickstart" cmd /k "cd /d C:\pyaedt-quickstart &amp;&amp; RUN_ME.bat"</Command>
+    <Command>cmd /c robocopy C:\pyaedt-src C:\pyaedt-quickstart /E /XD .venv .git __pycache__ &amp; start "AEDT Link" cmd /k "cd /d C:\pyaedt-quickstart &amp;&amp; 1_SETUP.bat"</Command>
   </LogonCommand>
 </Configuration>

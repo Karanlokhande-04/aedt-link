@@ -276,6 +276,46 @@ def test_notebook_and_vscode_settings_valid():
     assert ".venv/Scripts/python.exe" in vscode["python.defaultInterpreterPath"]
 
 
+# ------------------------------------------------------------ setup report & plan
+def test_recommended_ansys_drive():
+    drives = [("C:\\", 12.5, 250.0), ("D:\\", 85.0, 500.0), ("E:\\", 40.0, 100.0)]
+    assert quickstart._recommended_ansys_drive(drives) == ("D:\\", 85.0)
+    assert quickstart._recommended_ansys_drive([("C:\\", 10.0, 250.0)]) is None
+
+
+def test_setup_plan_missing_and_ready(monkeypatch):
+    monkeypatch.setattr(quickstart, "_all_drives_info", lambda: [("D:\\", 80.0, 500.0)])
+    monkeypatch.setattr(quickstart, "pyaedt_installed", lambda: False)
+
+    plan = quickstart.setup_plan([])
+    assert len(plan) == 2
+    assert plan[0]["auto"] is True
+    assert "PyAEDT" in plan[0]["name"]
+    assert plan[1]["auto"] is False
+    assert "D:\\" in plan[1]["location"] or "20 GB" in plan[1]["location"]
+
+    monkeypatch.setattr(quickstart, "pyaedt_installed", lambda: True)
+    assert quickstart.setup_plan([("2026.1", False, r"D:\fake")]) == []
+
+
+def test_run_setup_respects_user_decline(monkeypatch, capsys):
+    monkeypatch.delenv("CI", raising=False)
+    monkeypatch.setattr(quickstart, "detect_aedt", lambda: [("2026.1", False, r"D:\fake")])
+    monkeypatch.setattr(quickstart, "pyaedt_installed", lambda: False)
+    monkeypatch.setattr(quickstart, "internet_ok", lambda: True)
+    monkeypatch.setattr(quickstart, "_all_drives_info", lambda: [("D:\\", 80.0, 500.0)])
+    monkeypatch.setattr(quickstart, "preflight", lambda _i: [("OK", "Windows", "")])
+    called = {"ensure": False}
+    monkeypatch.setattr(quickstart, "ensure_env", lambda reset=False: called.__setitem__("ensure", True) or True)
+    monkeypatch.setattr("builtins.input", lambda _p: "n")
+
+    with pytest.raises(SystemExit) as exc:
+        quickstart.run_setup(SimpleNamespace(yes=False, reset=False))
+    assert exc.value.code == 0
+    assert called["ensure"] is False
+    assert "Nothing was installed" in capsys.readouterr().out
+
+
 def test_demo_release_desktop_matches_installed_signature():
     try:
         from ansys.aedt.core import Hfss

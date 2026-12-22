@@ -140,8 +140,8 @@ jobs:
           path: quickstart_log.txt
           if-no-files-found: warn
 
-  windows-run-me-bat:
-    name: windows-latest / RUN_ME.bat
+  windows-setup-bat:
+    name: windows-latest / 1_SETUP.bat
     runs-on: windows-latest
     env:
       CI: "true"
@@ -153,25 +153,38 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Run RUN_ME.bat --check without hanging
+      - name: Run 1_SETUP.bat --check without hanging
         shell: cmd
-        run: call RUN_ME.bat --check
+        run: call 1_SETUP.bat --check
 
-      - name: Run RUN_ME.bat (no AEDT, expect exit 2)
+      - name: Run 1_SETUP.bat --yes (no AEDT, expect exit 2)
         shell: python
         run: |
           import os, subprocess
-          res = subprocess.run(["cmd.exe", "/c", "RUN_ME.bat"], env=dict(os.environ, CI="true"))
-          print(f"RUN_ME.bat exit code: {res.returncode}")
-          assert res.returncode == 2, f"Expected exit code 2 from RUN_ME.bat, got {res.returncode}"
+          res = subprocess.run(["cmd.exe", "/c", "1_SETUP.bat", "--yes"], env=dict(os.environ, CI="true"))
+          print(f"1_SETUP.bat exit code: {res.returncode}")
+          assert res.returncode == 2, f"Expected exit code 2 from 1_SETUP.bat, got {res.returncode}"
           vpy = os.path.join(".venv", "Scripts", "python.exe")
-          imp = subprocess.run([vpy, "-c", "import ansys.aedt.core; print('RUN_ME.bat venv OK')"])
-          assert imp.returncode == 0, "Failed to import ansys.aedt.core after RUN_ME.bat"
+          imp = subprocess.run([vpy, "-c", "import ansys.aedt.core; print('1_SETUP.bat venv OK')"])
+          assert imp.returncode == 0, "Failed to import ansys.aedt.core after 1_SETUP.bat"
+
+      - name: Test 2_LAUNCH.bat runs a .py script inside .venv
+        shell: python
+        run: |
+          import os, subprocess, tempfile
+          with tempfile.NamedTemporaryFile("w", suffix=".py", delete=False) as tf:
+              tf.write("import sys; assert '.venv' in sys.executable; print('2_LAUNCH OK')\n")
+              path = tf.name
+          try:
+              res = subprocess.run(["cmd.exe", "/c", "2_LAUNCH.bat", path], env=dict(os.environ, CI="true"))
+              assert res.returncode == 0, f"Expected exit code 0 from 2_LAUNCH.bat, got {res.returncode}"
+          finally:
+              os.unlink(path)
 
       - name: Upload quickstart_log.txt
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quickstart-log-windows-run-me-bat
+          name: quickstart-log-windows-setup-bat
           path: quickstart_log.txt
           if-no-files-found: warn

@@ -77,11 +77,16 @@ def detect_aedt():
     for drive in ("C:", "D:", "E:"):
         patterns += [
             drive + r"\Program Files\AnsysEM\v*\Win64",
+            drive + r"\Program Files\ANSYS Inc\v*\Win64",
             drive + r"\Program Files\ANSYS Inc\v*\AnsysEM",
             drive + r"\Program Files\ANSYS Inc\ANSYS Student\v*\AnsysEM",
             drive + r"\Program Files\ANSYS Inc\ANSYS Student\v*\AnsysEMSV",
         ]
-    patterns.append("/opt/AnsysEM/v*/Linux64")
+    patterns += [
+        "/opt/AnsysEM/v*/Linux64",
+        "/usr/local/AnsysEM/v*/Linux64",
+        os.path.expanduser("~/AnsysEM/v*/Linux64"),
+    ]
     for pat in patterns:
         for p in glob.glob(pat):
             m = re.search(r"v(\d{2})(\d)", p)
@@ -156,13 +161,20 @@ def preflight(installs):
     if len(HERE) > 120:
         add("WARN", "Folder path is very long", "move it closer to the drive root")
 
-    # Disk space
+    # Disk space - check HERE (.venv) and best ANSYS drive
     try:
-        free = shutil.disk_usage(HERE).free / 1e9
-        if free < 1.5:
-            add("FAIL", f"Disk space ({free:.1f} GB free)", "need at least 1.5 GB free")
+        free_here = shutil.disk_usage(HERE).free / 1e9
+        drives = _all_drives_info()
+        best = _recommended_ansys_drive(drives)
+        free_ansys = best[1] if best else max((f for _, f, _ in drives), default=free_here)
+        if free_here < 1.5:
+            add("FAIL", f"Disk space HERE ({free_here:.1f} GB free)", "need 1.5 GB free for .venv")
         else:
-            add("OK", f"Disk space ({free:.1f} GB free)")
+            add("OK", f"Disk space HERE ({free_here:.1f} GB free)")
+        if free_ansys < 20:
+            add("WARN", f"Disk space ANSYS ({free_ansys:.1f} GB free)", "need ~20 GB free for ANSYS Student")
+        else:
+            add("OK", f"Disk space ANSYS ({free_ansys:.1f} GB free)")
     except Exception:
         pass
 
@@ -584,17 +596,24 @@ def ensure_env(reset=False):
         shutil.rmtree(VENV_DIR, ignore_errors=True)
     if not venv_healthy():
         banner("Creating private Python environment (.venv)")
-        if fx is not None:
-            with fx.Spinner("Creating private Python environment (.venv)"):
+        try:
+            if fx is not None:
+                with fx.Spinner("Creating private Python environment (.venv)"):
+                    venv.create(VENV_DIR, with_pip=True)
+            else:
                 venv.create(VENV_DIR, with_pip=True)
-        else:
-            venv.create(VENV_DIR, with_pip=True)
+        except Exception as e:
+            print(f"\nFailed to create .venv: {e}")
+            print("Check: disk space, permissions, antivirus not blocking")
+            return False
     if pyaedt_installed():
         print("PyAEDT already installed - skipping download.")
         return True
     banner("Installing PyAEDT (1-3 minutes, needs internet)")
     net = ["--retries", "5", "--timeout", "60"]
-    run([venv_python(), "-m", "pip", "install", "--upgrade", "pip"] + net)  # non-fatal
+    code, _ = run([venv_python(), "-m", "pip", "install", "--upgrade", "pip"] + net)
+    if code != 0:
+        print("pip upgrade failed - continuing anyway")
     code, out = run([venv_python(), "-m", "pip", "install", "pyaedt"] + net)
     if code != 0 or not pyaedt_installed():
         print("\nPyAEDT install FAILED. Likely causes:\n"
@@ -696,9 +715,15 @@ DIAGNOSIS = [
 
 def diagnose(text):
     # Drop benign startup lines so 'gRPC port' / 'ANSYSEM_ROOT*' don't trigger false hits.
+    benign_prefixes = (
+        "PyAEDT INFO:",
+        "CONNECTED to AEDT",
+        "Starting AEDT -",
+        "[info]",
+    )
     filtered = "\n".join(
         line for line in text.splitlines()
-        if not line.startswith(("PyAEDT INFO:", "CONNECTED to AEDT"))
+        if not line.startswith(benign_prefixes)
     )
     hits = [adv for pat, adv in DIAGNOSIS if re.search(pat, filtered, re.I)]
     banner("What probably went wrong")
@@ -793,7 +818,22 @@ def main():
         fx.ready("PyAEDT is ready")
 
 
+def _rotate_log():
+    """Keep last 5 runs, each max ~100 KB."""
+    try:
+        if os.path.exists(LOG_PATH) and os.path.getsize(LOG_PATH) > 100_000:
+            for i in range(4, 0, -1):
+                src = f"{LOG_PATH}.{i}"
+                dst = f"{LOG_PATH}.{i+1}"
+                if os.path.exists(src):
+                    os.replace(src, dst)
+            os.replace(LOG_PATH, f"{LOG_PATH}.1")
+    except Exception:
+        pass
+
+
 if __name__ == "__main__":
+    _rotate_log()
     log = open(LOG_PATH, "w", encoding="utf-8")
     sys.stdout = Tee(sys.__stdout__, log)
     sys.stderr = sys.stdout

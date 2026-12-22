@@ -433,6 +433,10 @@ class Spinner:
         self._stop.set()
         if self._thread:
             self._thread.join(timeout=1.0)
+            if self._thread.is_alive():
+                # thread stuck; force cursor restore and log
+                _write(f"\r  {_fg(RED, '!')}  {_fg(FG_MAIN, self.label)}  {_fg(FG_DIM, 'spinner hung')}\033[K\n{SHOW_CURSOR}")
+                return False
         elapsed = time.monotonic() - self._t0
         ok = self._ok and exc_type is None
         if ok:

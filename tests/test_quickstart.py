@@ -330,6 +330,32 @@ def test_run_setup_honors_check_flag_without_installing(monkeypatch, capsys):
     assert "no changes made" in capsys.readouterr().out.lower()
 
 
+def test_diagnose_keeps_real_errors_starting_with_env_or_grpc(capsys):
+    log = (
+        "PyAEDT INFO: Starting new AEDT gRPC session on port 59865.\n"
+        "[info] gRPC server started on port 59865 of local host.\n"
+        "ANSYSEM_ROOT251 is not set or invalid\n"
+        "gRPC server failed to start on port 50051\n"
+    )
+    quickstart.diagnose(log)
+    out = capsys.readouterr().out
+    assert "AEDT version mismatch" in out
+    assert "AEDT is busy or hung" in out
+
+
+def test_fx_emits_no_ansi_when_disabled():
+    import subprocess
+
+    r = subprocess.run(
+        [sys.executable, "-c", "import fx; fx.banner(); fx.ready()"],
+        cwd=str(ROOT),
+        env=dict(os.environ, CI="true", NO_COLOR="1"),
+        capture_output=True,
+    )
+    assert r.returncode == 0
+    assert b"\x1b" not in r.stdout
+
+
 def test_demo_release_desktop_matches_installed_signature():
     try:
         from ansys.aedt.core import Hfss

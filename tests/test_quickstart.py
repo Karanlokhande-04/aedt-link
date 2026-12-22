@@ -316,6 +316,20 @@ def test_run_setup_respects_user_decline(monkeypatch, capsys):
     assert "Nothing was installed" in capsys.readouterr().out
 
 
+def test_run_setup_honors_check_flag_without_installing(monkeypatch, capsys):
+    monkeypatch.setenv("CI", "true")
+    monkeypatch.setattr(quickstart, "detect_aedt", lambda: [])
+    monkeypatch.setattr(quickstart, "pyaedt_installed", lambda: False)
+    monkeypatch.setattr(quickstart, "_all_drives_info", lambda: [("C:\\", 50.0, 250.0)])
+    monkeypatch.setattr(quickstart, "preflight", lambda _i: [("OK", "Windows", "")])
+    called = {"ensure": False}
+    monkeypatch.setattr(quickstart, "ensure_env", lambda reset=False: called.__setitem__("ensure", True) or True)
+
+    quickstart.run_setup(SimpleNamespace(yes=True, reset=False, check=True))
+    assert called["ensure"] is False
+    assert "no changes made" in capsys.readouterr().out.lower()
+
+
 def test_demo_release_desktop_matches_installed_signature():
     try:
         from ansys.aedt.core import Hfss

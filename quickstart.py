@@ -418,6 +418,10 @@ def run_setup(args):
         print("\nFix the [FAIL] items above before installing, then run 1_SETUP.bat again.")
         sys.exit(1)
 
+    if getattr(args, "check", False):
+        print("\nCheck finished (no changes made).")
+        return
+
     plan = setup_plan(installs, reset=args.reset)
     if not plan:
         print("\nEverything is already installed and ready.")
